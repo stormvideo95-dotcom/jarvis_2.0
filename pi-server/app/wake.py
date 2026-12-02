@@ -52,8 +52,10 @@ STOP_EVERY_S = 1.0
 
 class WakeListener:
     def __init__(self, on_command, on_wake=None, on_event=None,
-                 talking=None, on_stop=None, transcribe=None, expect=None, on_silence=None):
+                 talking=None, on_stop=None, transcribe=None, expect=None, on_silence=None,
+                 always_wake=False):
         self.on_command = on_command   # called with WAV bytes after the wake word
+        self.always_wake = always_wake  # the Jarvis Screen listens for the word even in button mode
         self.on_wake = on_wake          # called right when the word is heard (ding)
         self.on_event = on_event or (lambda msg: None)
         self._model = None
@@ -106,7 +108,7 @@ class WakeListener:
             self._record(pcm)
             return
         cfg = settings.get()
-        if cfg["mode"] != "wake":
+        if cfg["mode"] != "wake" and not self.always_wake:
             return
         if self._state == "busy" or time.time() < self._cooldown_until:
             return
@@ -160,6 +162,17 @@ class WakeListener:
         self._buf = b""
         self._rec_start = self._last_voice = time.time()
         self._heard_voice = False
+
+    def start_listening(self):
+        """Tap-to-talk: record the next sentence without a wake word."""
+        if self._state == "idle":
+            self.on_event(f"{time.strftime('%H:%M:%S')} tap to talk")
+            self._state = "recording"
+            self._answer_mode = False
+            self._rec = b""
+            self._buf = b""
+            self._rec_start = self._last_voice = time.time()
+            self._heard_voice = False
 
     def _start_recording(self, score: float):
         log.info("wake word heard (score %.2f)", score)

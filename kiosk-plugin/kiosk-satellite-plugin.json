@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "id": "jarvis-screen",
+  "name": "Jarvis Screen",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.11.32",
+  "entryClass": "be.ictstorm.jarvisscreen.JarvisScreenPlugin",
+  "description": "Turns the kiosk into a screen for Jarvis 2.0 on your own Pi: say the wake word and Jarvis answers here, shows cards with lists, numbers and steps, and greets you when Face Recognition sees you.",
+  "author": "Storm Gees",
+  "license": "MIT",
+  "capabilities": [
+    "overlay",
+    "host.read",
+    "host.control",
+    "face.recognition"
+  ],
+  "settings": [
+    {
+      "key": "piUrl",
+      "type": "string",
+      "title": "Jarvis address",
+      "default": "http://192.168.0.249:8790",
+      "group": "Jarvis",
+      "description": "The Jarvis page on your Pi, with the port."
+    },
+    {
+      "key": "jarvisKey",
+      "type": "secret",
+      "title": "Jarvis key",
+      "default": "",
+      "group": "Jarvis",
+      "description": "JARVIS_KEY from the .env on the Pi (the Pi install prints it)."
+    },
+    {
+      "key": "listen",
+      "type": "boolean",
+      "title": "Listen for the wake word",
+      "default": true,
+      "group": "Jarvis",
+      "description": "Streams this screen's microphone to Jarvis, which listens for the wake word. Turn Voice Satellite off in Kiosk Satellite so the microphone is free."
+    },
+    {
+      "key": "greet",
+      "type": "boolean",
+      "title": "Say hi when it recognises you",
+      "default": true,
+      "group": "Face",
+      "description": "Needs Ground Control with Face Recognition."
+    },
+    {
+      "key": "cardSeconds",
+      "type": "number",
+      "title": "Keep cards on screen",
+      "default": 60,
+      "min": 10,
+      "max": 600,
+      "step": 10,
+      "unit": "s",
+      "group": "Screen"
+    },
+    {
+      "key": "dashboardMinutes",
+      "type": "number",
+      "title": "Dashboard button hides Jarvis for",
+      "default": 2,
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "unit": "min",
+      "group": "Screen"
+    }
+  ],
+  "commands": [
+    { "id": "showScreen", "title": "Show the Jarvis screen" },
+    { "id": "hideScreen", "title": "Hide the Jarvis screen" },
+    { "id": "talk", "title": "Talk to Jarvis" }
+  ]
+}

@@ -1,0 +1,37 @@
+name: Jarvis Screen plugin
+
+on:
+  push:
+    paths: ["kiosk-plugin/**", ".github/workflows/jarvis-screen.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android build tools
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build plugin ZIP
+        run: python3 kiosk-plugin/tools/build.py kiosk-plugin --android-platform 35
+      - name: Rename for download
+        run: cp kiosk-plugin/dist/jarvis-screen-*.zip JarvisScreen-plugin.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: JarvisScreen-plugin, path: JarvisScreen-plugin.zip }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: jarvis-screen
+          name: Jarvis Screen plugin (latest)
+          make_latest: false
+          body: |
+            **Kiosk Satellite plugin for the Oppo.** Download JarvisScreen-plugin.zip on the phone, then in Kiosk Satellite:
+            Settings → Plugin Manager → Developer Tools → Install from ZIP → pick the file → trust it → turn it on.
+            Fill in the Jarvis address and key on the plugin page.
+          files: JarvisScreen-plugin.zip

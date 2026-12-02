@@ -18,7 +18,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import brain, config, guard, ha, music, musicsync, school, settings, storm_study, study, stt, tts
+from . import brain, config, guard, ha, music, musicsync, school, screen, settings, storm_study, study, stt, tts
 from .wake import WakeListener
 from .nest import Nest
 
@@ -57,7 +57,10 @@ def say(text: str, then=None):
         return
     name = f"{uuid.uuid4().hex}.wav"
     seconds = tts.to_wav(text, str(AUDIO / name))
-    nest.speak(f"{config.PUBLIC_URL}/audio/{name}", seconds, then=then, text=text)
+    if screen.from_screen():   # asked on the Oppo: answer on the Oppo
+        screen.speak(f"{config.PUBLIC_URL}/audio/{name}", seconds, text, then=then)
+    else:
+        nest.speak(f"{config.PUBLIC_URL}/audio/{name}", seconds, then=then, text=text)
     _cleanup_audio()
 
 
@@ -222,6 +225,13 @@ def _start_school_quiz(text: str, quiz: dict) -> dict:
 
 
 def handle_text(text: str) -> dict:
+    entry = _handle_text(text)
+    if screen.from_screen():
+        screen.reply(entry.get("heard") or text, entry.get("said") or "")
+    return entry
+
+
+def _handle_text(text: str) -> dict:
     if school.pending and not study.session.active:
         res = school.answer_pending(text)
         if res:
@@ -257,7 +267,10 @@ def handle_text(text: str) -> dict:
         entry = {"time": time.strftime("%H:%M:%S"), "heard": text, "said": study.clean(answer), "action": "study"}
         history.appendleft(entry)
         return entry
-    reply = brain.ask(text, ha.prompt_block() + musicsync.prompt_block() + guard.prompt_block())
+    reply = brain.ask(text, ha.prompt_block() + musicsync.prompt_block() + guard.prompt_block()
+                      + screen.prompt_block())
+    if reply.get("show") and screen.online():
+        screen.show(reply["show"])
     action = reply["action"] or {}
     kind = action.get("type")
     log.info("heard=%r say=%r action=%r", text, reply["say"], action)
@@ -390,6 +403,47 @@ wake = WakeListener(_on_wake_command, on_wake=_on_wake,
                     expect=study_wait, on_silence=_study_silence)
 
 
+# ---- Jarvis Screen (Oppo A52 with Kiosk Satellite + the Jarvis Screen plugin) ----------
+def _on_screen_wake():
+    screen.push("wake")
+
+
+def _on_screen_command(wav: bytes):
+    screen.push("thinking")
+    screen.origin.screen = True
+    try:
+        _talk_background(wav)
+    finally:
+        screen.origin.screen = False
+
+
+def _on_screen_event(msg: str):
+    board["log"].appendleft("scherm: " + msg)
+    if "no question" in msg or "no answer" in msg:
+        screen.push("idle")
+
+
+screen_wake = WakeListener(_on_screen_command, on_wake=_on_screen_wake, on_event=_on_screen_event,
+                           talking=screen.talking, on_stop=screen.stop_speaking,
+                           transcribe=lambda pcm, rate: stt.transcribe(pcm, rate), always_wake=True)
+
+
+def _say_on_screen(text: str):
+    screen.origin.screen = True
+    try:
+        say(text)
+    finally:
+        screen.origin.screen = False
+
+
+@app.on_event("startup")
+def _start_screen_wake():
+    try:
+        screen_wake.start(config.SCREEN_UDP_PORT)
+    except Exception:
+        log.exception("could not start the Jarvis Screen listener")
+
+
 @app.on_event("startup")
 def _start_school():
     school.start_reminders(say, listen_say)
@@ -495,6 +549,52 @@ def board_ping(request: Request, x_jarvis_key: str = Header(default=""),
 def board_status():
     return {**{k: v for k, v in board.items() if k != "log"}, "log": list(board["log"]),
             "wake": wake.status()}
+
+
+# ---- Jarvis Screen API ----------------------------------------------------------------
+@app.get("/api/screen/events")
+def screen_events(request: Request, after: int = -1, boot: str = "", device: str = "",
+                  x_jarvis_key: str = Header(default="")):
+    """Long poll for the plugin: what Jarvis wants the screen to do."""
+    _check_key(x_jarvis_key)
+    screen.state["device"] = device[:40] or screen.state["device"]
+    screen.state["ip"] = request.client.host if request.client else None
+    res = screen.wait(after, boot)
+    return {**res, "udp": config.SCREEN_UDP_PORT, "listening": screen_wake.status()["streaming"]}
+
+
+class FaceIn(BaseModel):
+    event: str
+    name: str = ""
+    person: str = ""
+    greet: bool = True
+
+
+@app.post("/api/screen/face")
+def screen_face(body: FaceIn, x_jarvis_key: str = Header(default="")):
+    _check_key(x_jarvis_key)
+    hello = screen.face(body.event, body.name, body.person)
+    if hello and body.greet:
+        threading.Thread(target=_say_on_screen, args=(hello,), daemon=True).start()
+    return {"ok": True, "greet": hello}
+
+
+@app.post("/api/screen/listen")
+def screen_listen(x_jarvis_key: str = Header(default="")):
+    """Talk button on the screen: listen without the wake word."""
+    _check_key(x_jarvis_key)
+    if screen.talking():
+        screen.stop_speaking()
+    screen_wake.start_listening()
+    screen.push("wake")
+    return {"ok": True}
+
+
+@app.post("/api/screen/show")
+async def screen_show(request: Request, x_jarvis_key: str = Header(default="")):
+    """Put a card on the screen from anywhere (Home Assistant, scripts): {"title", "big", "text", "items"}."""
+    _check_key(x_jarvis_key)
+    return {"ok": screen.show(await request.json())}
 
 
 # ---- TimeGuard (phone + Mac apps) ---------------------------------------------
@@ -624,6 +724,7 @@ def health():
             "storm_study": storm_study.status(),
             "school": school.status(),
             "guard": {k: v for k, v in guard.status().items() if k != "apps"},
+            "screen": {**screen.status(), "mic": screen_wake.status()},
             "nest": (lambda s: s["name"] or s["ip"] or "auto")(nest.chosen())}
 
 

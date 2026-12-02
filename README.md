@@ -78,6 +78,12 @@ App: **Releases → Jarvis School** (JarvisSchool.apk). ⚙ Instellen: Pi addres
 - **Web chat** (Mac/laptop, saves phone battery): open `http://192.168.0.249:8790/school/` and log in with `JARVIS_KEY`.
   Same chat, roadmap and week folders; upload a planner as PDF or photos.
 
+## Jarvis Screen (Oppo with Kiosk Satellite)
+
+An old phone becomes Jarvis' screen: wake word on the phone, answers on the phone, cards with lists and numbers,
+and "Hoi Storm" when Face Recognition sees you. Plugin: **Releases → Jarvis Screen plugin** (JarvisScreen-plugin.zip).
+Setup: [`kiosk-plugin/README.md`](kiosk-plugin/README.md). The phone streams its mic to UDP `SCREEN_UDP_PORT` (8792).
+
 ## Say "stop"
 
 While Jarvis is talking you can say **stop** (or stoppen, zwijg, hou op, genoeg) and it goes quiet right away.

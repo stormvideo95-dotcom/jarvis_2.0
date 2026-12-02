@@ -47,11 +47,35 @@ def _llm():
     return _client
 
 
+def _json_objects(raw: str):
+    """Every complete top-level {...} in the text (handles nested objects and lists)."""
+    out, depth, start, in_str, esc = [], 0, None, False, False
+    for i, ch in enumerate(raw):
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"' and depth:
+            in_str = True
+        elif ch == "{":
+            if depth == 0:
+                start = i
+            depth += 1
+        elif ch == "}" and depth:
+            depth -= 1
+            if depth == 0:
+                out.append(raw[start:i + 1])
+    return out
+
+
 def parse_reply(raw: str) -> dict:
-    """Turn model output into {"say": str, "action": dict|None}. Never raises."""
+    """Turn model output into {"say": str, "action": dict|None, "show": dict|None}. Never raises."""
     raw = (raw or "").strip()
-    candidates = re.findall(r"\{[^{}]*(?:\{[^{}]*\}[^{}]*)?\}", raw, re.S)
-    for chunk in reversed(candidates):
+    for chunk in reversed(_json_objects(raw)):
         if '"say"' not in chunk:
             continue
         try:
@@ -60,13 +84,14 @@ def parse_reply(raw: str) -> dict:
             action = data.get("action")
             if not (isinstance(action, dict) and action.get("type") in ACTIONS):
                 action = None
-            return {"say": say, "action": action}
+            show = data.get("show") if isinstance(data.get("show"), dict) else None
+            return {"say": say, "action": action, "show": show}
         except (json.JSONDecodeError, AttributeError):
             continue
     # Model ignored the format: speak short plain text, never long reasoning.
     if raw and len(raw) <= 300 and "<think>" not in raw:
-        return {"say": raw, "action": None}
-    return {"say": "", "action": None}
+        return {"say": raw, "action": None, "show": None}
+    return {"say": "", "action": None, "show": None}
 
 
 # Tried in this order when the configured model is gone (NVIDIA removes old models).
@@ -179,7 +204,7 @@ def ask(text: str, extra: str = "") -> dict:
     raw = _chat(messages)
     raw = re.sub(r"<think>.*?</think>", "", raw, flags=re.S)  # reasoning models
     reply = parse_reply(raw)
-    if not reply["say"] and not reply["action"]:
+    if not reply["say"] and not reply["action"] and not reply["show"]:
         reply["say"] = "Sorry, daar heb ik even geen antwoord op."
     _history.append({"role": "user", "content": text})
     _history.append({"role": "assistant", "content": json.dumps(reply, ensure_ascii=False)})
