@@ -146,7 +146,7 @@ body.edit .toolbar{transform:translate(-50%,0)}
 /* ---- bottom sheet ---- */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .scrim.open{display:flex}
-.sheet{background:var(--md-sc-low);border-radius:var(--corner-xl) var(--corner-xl) 0 0;width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;padding:8px 22px 18px;animation:up .5s var(--decel)}
+.sheet{background:var(--md-sc-low);border-radius:var(--corner-xl) var(--corner-xl) 0 0;width:min(760px,94vw);max-height:96vh;overflow-y:auto;display:flex;flex-direction:column;padding:8px 22px 18px;animation:up .5s var(--decel)}
 @keyframes up{from{transform:translateY(100%)}}
 .handle{width:32px;height:4px;border-radius:2px;background:var(--md-on-surface-variant);opacity:.4;margin:10px auto 14px}
 .sheet h2{flex:none;font-size:24px;font-weight:400;margin-bottom:14px;font-variation-settings:'wght' 500,'ROND' 100}
@@ -161,7 +161,8 @@ body.edit .toolbar{transform:translate(-50%,0)}
 .row:active{background:var(--md-sc-high)}
 .row .ms{color:var(--md-on-surface-variant)}
 .row small{display:block;color:var(--md-on-surface-variant);font-size:12px;opacity:.8}
-.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex:none;position:sticky;bottom:0;background:var(--md-sc-low);padding-top:6px}
+@media (max-height:480px){.sheet h2{font-size:20px;margin-bottom:8px}.handle{margin:6px auto 8px}.chips{margin-bottom:8px}.chip{height:32px}.search{height:46px}}
 .slider{position:relative;height:64px;border-radius:20px;background:var(--md-sc-highest);overflow:hidden;touch-action:none}
 .slider i{position:absolute;inset:0 auto 0 0;background:var(--md-amber);border-radius:20px 6px 6px 20px}
 .slider span{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:18px;font-variation-settings:'wght' 600,'ROND' 100}
@@ -565,6 +566,7 @@ function addSheet(kind = 'light', q = '') {
       <div class="btns"><button class="btn t" id="cl">Annuleren</button><button class="btn" id="ok">Toevoegen</button></div>`);
     $('#ok').onclick = () => { const u = $('#url').value.trim(); if (!/^https?:\/\//.test(u)) return toast('Plak een link die met http begint');
       screenCfg().tiles.push({img: imageUrl(u), cap: $('#cap').value.trim(), w: 2, h: 2}); saveConfig(); closeSheet(); render(); };
+    ['#url', '#cap'].forEach((sel) => $(sel).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#ok').click(); }));
   } else {
     const shown = new Set(screenCfg().tiles.map((t) => t.id));
     const ids = Object.keys(states).filter(k[3]).filter((i) => !shown.has(i))
