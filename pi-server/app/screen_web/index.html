@@ -226,6 +226,15 @@ function message(icon, html) {
   document.querySelectorAll('.msg').forEach((m) => m.remove());
   document.body.insertAdjacentHTML('beforeend', `<div class="msg"><span class="ms">${icon}</span><div>${html}</div></div>`);
 }
+/* Google Drive share links -> direct image link (any Drive link format works) */
+function imageUrl(u) {
+  u = (u || '').trim();
+  const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=|thumbnail\?id=)([\w-]{20,})/)
+         || u.match(/docs\.google\.com\/[^/]+\/d\/([\w-]{20,})/);
+  if (!m) return u;
+  const rk = (u.match(/resourcekey=([\w-]+)/) || [])[1];
+  return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w2000${rk ? '&resourcekey=' + rk : ''}`;
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 /* ------------------------------------------------------------------ icons */
@@ -386,7 +395,7 @@ function tileHTML(t, i) {
     <button data-rm="${i}"><span class="ms">close</span></button></div>`;
   if ('img' in t) {
     if (!t.img) return `<div class="tile pic empty" data-i="${i}"${span}>${ed}<span class="ms">add_photo_alternate</span><span>Fotokaart: tik op het potlood en dan hier</span></div>`;
-    return `<div class="tile pic" data-i="${i}"${styleOf(t, t.img)}>${ed}${t.cap ? `<div class="cap">${esc(t.cap)}</div>` : ''}</div>`;
+    return `<div class="tile pic" data-i="${i}"${styleOf(t, imageUrl(t.img))}>${ed}${t.cap ? `<div class="cap">${esc(t.cap)}</div>` : ''}</div>`;
   }
   const id = t.id, st = states[id], d = id.split('.')[0];
   used.add(id);
@@ -551,11 +560,11 @@ function addSheet(kind = 'light', q = '') {
   const chips = KINDS.map(([id, ic, label]) => `<button class="chip${id === kind ? ' sel' : ''}" data-k="${id}"><span class="ms">${id === kind ? 'check' : ic}</span>${label}</button>`).join('');
   if (kind === 'image') {
     openSheet(`<h2>Kaart toevoegen</h2><div class="chips">${chips}</div>
-      <input class="search" id="url" placeholder="Link naar een foto (https://…)">
+      <input class="search" id="url" placeholder="Link naar een foto, ook een Google Drive-link">
       <input class="search" id="cap" placeholder="Bijschrift (mag leeg)">
       <div class="btns"><button class="btn t" id="cl">Annuleren</button><button class="btn" id="ok">Toevoegen</button></div>`);
     $('#ok').onclick = () => { const u = $('#url').value.trim(); if (!/^https?:\/\//.test(u)) return toast('Plak een link die met http begint');
-      screenCfg().tiles.push({img: u, cap: $('#cap').value.trim(), w: 2, h: 2}); saveConfig(); closeSheet(); render(); };
+      screenCfg().tiles.push({img: imageUrl(u), cap: $('#cap').value.trim(), w: 2, h: 2}); saveConfig(); closeSheet(); render(); };
   } else {
     const shown = new Set(screenCfg().tiles.map((t) => t.id));
     const ids = Object.keys(states).filter(k[3]).filter((i) => !shown.has(i))
@@ -580,12 +589,12 @@ function addSheet(kind = 'light', q = '') {
   const cl = $('#cl'); if (cl) cl.onclick = closeSheet;
 }
 function imageSheet(i) {
-  openSheet(`<h2>Foto kiezen</h2><input class="search" id="url" placeholder="Link naar een foto (https://…)">
+  openSheet(`<h2>Foto kiezen</h2><input class="search" id="url" placeholder="Link naar een foto, ook een Google Drive-link">
     <input class="search" id="cap" placeholder="Bijschrift (mag leeg)">
     <div class="btns"><button class="btn t" id="cl">Annuleren</button><button class="btn" id="ok">Opslaan</button></div>`);
   $('#cl').onclick = closeSheet;
   $('#ok').onclick = () => { const u = $('#url').value.trim(); if (!/^https?:\/\//.test(u)) return toast('Plak een link die met http begint');
-    Object.assign(screenCfg().tiles[i], {img: u, cap: $('#cap').value.trim()}); saveConfig(); closeSheet(); render(); };
+    Object.assign(screenCfg().tiles[i], {img: imageUrl(u), cap: $('#cap').value.trim()}); saveConfig(); closeSheet(); render(); };
 }
 
 /* ------------------------------------------------------------------ face + clock */
