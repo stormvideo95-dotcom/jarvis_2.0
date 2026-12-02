@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jarvis Screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,300..700&family=Roboto+Flex:opsz,wght@8..144,300..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..500,0..1,0&display=block" rel="stylesheet">
+<style>
+:root{
+  --bg:#111318; --surface:#1d2026; --surface2:#262a31; --on:#e3e2e6; --muted:#a4a8b2; --dim:#6f7480;
+  --blue:#a8c7fa; --on-blue:#062e6f; --blue-c:#21365f;
+  --amber:#fdd663; --on-amber:#3a2f00; --amber-c:#4a3f1d; --amber-t:#f3dd9a;
+  --green:#81c995; --red:#f28b82;
+  --r:28px; --gap:14px;
+  --font:'Google Sans Flex','Google Sans','Roboto Flex',Roboto,system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--on);font-family:var(--font);overflow:hidden;user-select:none;-webkit-user-select:none}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24}
+#app{height:100%;display:grid;padding:22px 26px 20px;gap:26px}
+#app.home{grid-template-columns:minmax(0,0.9fr) minmax(0,1.45fr)}
+#app.full{grid-template-columns:minmax(0,1fr)}
+
+/* hero */
+.hero{display:flex;flex-direction:column;justify-content:space-between;min-height:0;padding:6px 4px 4px}
+.hello{font-size:clamp(15px,2.1vh,20px);color:var(--muted);letter-spacing:.1px}
+.hello b{color:var(--on);font-weight:500}
+.clock{font-size:clamp(64px,19vh,150px);font-weight:400;letter-spacing:-3px;line-height:.95;margin-top:6px;font-variant-numeric:tabular-nums}
+.date{font-size:clamp(15px,2.5vh,22px);color:#c4c6d0;margin-top:10px}
+.weather{display:flex;align-items:center;gap:18px}
+.weather .ms{font-size:clamp(44px,9vh,70px);color:var(--blue);font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 48}
+.wt{font-size:clamp(28px,6vh,46px);line-height:1}
+.wd{font-size:clamp(12px,1.9vh,15px);color:var(--muted);margin-top:4px}
+.jpill{display:inline-flex;align-items:center;gap:10px;background:var(--surface);border-radius:999px;padding:10px 18px 10px 12px;font-size:clamp(13px,1.9vh,15px);color:#c4c6d0;width:fit-content}
+.gdot{width:14px;height:14px;border-radius:50%;background:conic-gradient(#4285f4 0 25%,#ea4335 0 50%,#fbbc04 0 75%,#34a853 0)}
+
+/* page title for non-home screens */
+.top{display:flex;align-items:baseline;justify-content:space-between;margin:2px 4px 16px}
+.top h1{font-size:clamp(24px,4.5vh,34px);font-weight:400}
+.top .tclock{font-size:clamp(18px,3.2vh,24px);color:var(--muted);font-variant-numeric:tabular-nums}
+.main{min-height:0;display:flex;flex-direction:column}
+
+/* tiles */
+.grid{flex:1;min-height:0;display:grid;gap:var(--gap);grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));grid-auto-rows:clamp(74px,calc((100vh - 130px) / 3.3),150px);align-content:start;overflow-y:auto;scrollbar-width:none;padding-bottom:4px}
+.grid::-webkit-scrollbar{display:none}
+.tile{position:relative;background:var(--surface);border-radius:var(--r);padding:12px 16px 12px 14px;display:flex;flex-direction:row;align-items:center;gap:14px;overflow:hidden;cursor:pointer;transition:background .35s,transform .15s ease,color .35s;min-height:74px}
+.tile>div:not(.ic):not(.ed):not(.bar):not(.art){min-width:0;flex:1}
+.tile:active{transform:scale(.97)}
+.tile .ic{width:44px;height:44px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;transition:background .35s,color .35s;flex:none}
+.tile .ic .ms{font-size:24px}
+.tile .nm{font-size:clamp(14px,2.1vh,17px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .st{font-size:clamp(12px,1.8vh,14px);color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.on{background:var(--amber-c)} .tile.on .ic{background:var(--amber);color:var(--on-amber)} .tile.on .st{color:var(--amber-t)}
+.tile.off .ic{color:var(--muted)}
+.tile.unavail{opacity:.45}
+.tile .big{font-size:clamp(26px,5vh,40px);line-height:1;font-weight:400}
+.tile .big small{font-size:.5em;color:var(--muted);margin-left:2px}
+.tile .bar{position:absolute;left:0;bottom:0;height:5px;background:var(--amber);border-radius:0 3px 3px 0;transition:width .4s}
+.w2{grid-column:span 2} .h2{grid-row:span 2}
+
+/* media */
+.media{background:var(--blue-c);flex-direction:row;align-items:center;gap:16px}
+.media .art{height:min(100%,var(--art,64px));aspect-ratio:1;border-radius:18px;background:#2e4472 center/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center}
+.media .art .ms{font-size:40px;color:var(--blue)}
+.media .info{flex:1;min-width:0}
+.media .nm{font-size:clamp(16px,2.5vh,21px)} .media .st{color:#c2d4f7}
+.media .ctl{display:flex;gap:6px;align-items:center}
+.media .ctl button{background:none;border:0;color:var(--on);width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.media .ctl button.pp{background:var(--blue);color:var(--on-blue);width:56px;height:56px}
+.media .ctl .ms{font-size:28px}
+
+/* picture / camera */
+.pic{padding:0;background:#0b0c10 center/cover no-repeat;align-items:stretch}
+.pic .cap{position:absolute;left:0;right:0;bottom:0;padding:22px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.65));font-size:14px}
+.pic.empty{display:flex;align-items:center;justify-content:center;color:var(--dim);background:var(--surface);flex-direction:column;gap:8px;font-size:14px}
+
+/* weather tile */
+.wtile{background:linear-gradient(160deg,#25365c,#1d2026 70%);flex-direction:column;align-items:stretch;justify-content:space-between}
+.fc{display:flex;gap:6px;justify-content:space-between}
+.fc div{text-align:center;font-size:13px;color:var(--muted);flex:1}
+.fc .ms{font-size:22px;color:var(--blue);display:block;margin:4px auto}
+.fc b{color:var(--on);font-weight:500}
+
+/* edit mode */
+.gear{width:44px;height:44px;border-radius:50%;background:transparent;border:0;color:var(--dim);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.hrow{display:flex;align-items:center;gap:10px}
+.top .right{display:flex;align-items:center;gap:6px}
+.gear .ms{font-size:22px}
+body.edit .gear{background:var(--blue);color:var(--on-blue)}
+body.edit .tile{animation:wig .32s ease-in-out infinite alternate}
+@keyframes wig{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
+.ed{display:none;position:absolute;top:8px;right:8px;gap:3px;z-index:2}
+body.edit .ed{display:flex}
+.ed button{width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center}
+.ed button .ms{font-size:19px}
+.add{display:none;border:2px dashed #3a3f48;background:transparent;align-items:center;justify-content:center;color:var(--muted);flex-direction:column;gap:6px}
+body.edit .add{display:flex}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.scrim.open{display:flex}
+.sheet{background:#1b1e24;border-radius:28px 28px 0 0;width:min(720px,94vw);max-height:86vh;display:flex;flex-direction:column;padding:10px 20px 18px;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.handle{width:36px;height:4px;border-radius:2px;background:#4a4f59;margin:4px auto 12px}
+.sheet h2{font-size:22px;font-weight:400;margin-bottom:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid #474c56;background:none;color:var(--on);border-radius:10px;padding:8px 14px;font:inherit;font-size:14px;display:flex;gap:6px;align-items:center}
+.chip.sel{background:#3a4c6f;border-color:#3a4c6f}
+.chip .ms{font-size:18px}
+.search{width:100%;background:#262a31;border:0;border-radius:999px;color:var(--on);font:inherit;font-size:16px;padding:12px 18px;margin-bottom:10px;outline:none}
+.list{overflow-y:auto;flex:1;min-height:120px}
+.row{display:flex;align-items:center;gap:14px;padding:12px 8px;border-radius:14px}
+.row:active{background:#262a31}
+.row .ms{color:var(--muted)}
+.row small{display:block;color:var(--dim);font-size:12px}
+.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.btn{border:0;border-radius:999px;padding:12px 22px;font:inherit;font-size:15px;background:var(--blue);color:var(--on-blue)}
+.btn.t{background:none;color:var(--blue)}
+input[type=range]{-webkit-appearance:none;width:100%;height:56px;border-radius:20px;background:#262a31;overflow:hidden}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:56px;background:var(--amber);box-shadow:-800px 0 0 800px var(--amber-c)}
+
+/* message */
+.msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:40px;flex-direction:column;gap:14px;color:var(--muted);font-size:17px;line-height:1.5}
+.msg .ms{font-size:48px;color:var(--blue)}
+.msg b{color:var(--on);font-weight:500}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#e3e2e6;color:#1b1e24;border-radius:12px;padding:12px 18px;font-size:14px;opacity:0;transition:opacity .3s;z-index:20;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ------------------------------------------------------------------ setup */
+const SCREEN = (new URLSearchParams(location.search).get('s') || 'home').toLowerCase();
+const STORE_KEY = 'jarvis_screen_v1';
+const ks = window.kioskSatellite;
+const $ = (s, el = document) => el.querySelector(s);
+const app = $('#app');
+let ha = null;
+let states = {};          // entity_id -> state object
+let cfg = null;           // {screens: {home: {title, tiles: [...]}, ...}}
+let haBase = '';
+let person = '';
+let forecast = null;
+
+const SCREENS = {home: 'Home', lichten: 'Lichten', muziek: 'Muziek', fotos: "Foto's"};
+
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function message(icon, html) {
+  app.innerHTML = '';
+  document.body.insertAdjacentHTML('beforeend', `<div class="msg"><span class="ms">${icon}</span><div>${html}</div></div>`);
+}
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+/* ------------------------------------------------------------------ icons */
+const WICON = {'clear-night': 'bedtime', cloudy: 'cloud', exceptional: 'warning', fog: 'foggy', hail: 'weather_hail',
+  lightning: 'thunderstorm', 'lightning-rainy': 'thunderstorm', partlycloudy: 'partly_cloudy_day', pouring: 'rainy',
+  rainy: 'rainy', snowy: 'weather_snowy', 'snowy-rainy': 'weather_mix', sunny: 'sunny', windy: 'air', 'windy-variant': 'air'};
+const WNL = {'clear-night': 'Helder', cloudy: 'Bewolkt', exceptional: 'Uitzonderlijk', fog: 'Mist', hail: 'Hagel', lightning: 'Onweer',
+  'lightning-rainy': 'Onweer en regen', partlycloudy: 'Half bewolkt', pouring: 'Stortregen', rainy: 'Regen', snowy: 'Sneeuw',
+  'snowy-rainy': 'Natte sneeuw', sunny: 'Zonnig', windy: 'Winderig', 'windy-variant': 'Winderig'};
+function iconFor(id, st) {
+  const d = id.split('.')[0], n = (st?.attributes?.friendly_name || id).toLowerCase(), on = st?.state === 'on';
+  if (/kerst|xmas|christmas/.test(n)) return 'park';
+  if (d === 'light') return on ? 'lightbulb' : 'light_off';
+  if (d === 'switch' || d === 'input_boolean') return /led|strip/.test(n) ? 'highlight' : /plug|stekker/.test(n) ? 'power' : on ? 'toggle_on' : 'toggle_off';
+  if (d === 'fan') return 'mode_fan';
+  if (d === 'media_player') return 'music_note';
+  if (d === 'camera') return 'videocam';
+  if (d === 'person') return 'person';
+  if (d === 'scene') return 'palette';
+  if (d === 'script') return 'play_circle';
+  if (d === 'climate') return 'thermostat';
+  if (d === 'cover') return 'blinds';
+  if (d === 'weather') return WICON[st?.state] || 'partly_cloudy_day';
+  const dc = st?.attributes?.device_class;
+  if (dc === 'temperature') return 'thermostat';
+  if (dc === 'humidity') return 'humidity_percentage';
+  if (dc === 'battery') return 'battery_full';
+  if (dc === 'power' || dc === 'energy') return 'bolt';
+  if (d === 'binary_sensor') return dc === 'motion' || dc === 'occupancy' ? 'sensor_occupied' : dc === 'door' || dc === 'opening' ? 'door_open' : 'sensors';
+  return 'sensors';
+}
+const nameOf = (id) => states[id]?.attributes?.friendly_name || id.split('.')[1].replace(/_/g, ' ');
+const TOGGLE = ['light', 'switch', 'input_boolean', 'fan'];
+
+/* ------------------------------------------------------------------ HA */
+async function connect() {
+  if (!ks) { message('tablet_android', 'Open deze pagina in <b>Kiosk Satellite</b> als Custom Page.'); return false; }
+  if (!ks.ha) { message('system_update', 'Update <b>Kiosk Satellite</b> naar de nieuwste versie.'); return false; }
+  ha = ks.ha;
+  try {
+    const list = await ha.call({type: 'get_states'});
+    for (const s of list) states[s.entity_id] = s;
+  } catch (e) {
+    if (e && e.code === 'not_allowed') {
+      message('link', 'Zet in Kiosk Satellite <b>Instellingen → Home Assistant → Custom Pages → Home Assistant-verbinding delen</b> aan.');
+    } else {
+      message('cloud_off', 'Home Assistant niet bereikbaar.<br><small>' + esc(e && (e.message || e.code)) + '</small>');
+      setTimeout(() => location.reload(), 15000);
+    }
+    return false;
+  }
+  try {
+    const c = await ha.call({type: 'get_config'});
+    haBase = (c.internal_url || '').replace(/\/$/, '');
+  } catch (e) { /* not admin: fine */ }
+  if (!haBase) haBase = `${location.protocol}//${location.hostname}:8123`;
+  await ha.subscribe({type: 'subscribe_events', event_type: 'state_changed'}, (ev) => {
+    const d = ev.data; if (!d) return;
+    if (d.new_state) states[d.entity_id] = d.new_state; else delete states[d.entity_id];
+    if (used.has(d.entity_id)) scheduleRender();
+  });
+  return true;
+}
+const call = (domain, service, entity_id, data = {}) =>
+  ha.call({type: 'call_service', domain, service, service_data: data, target: {entity_id}}).catch((e) => toast('Lukte niet: ' + (e.message || e.code)));
+
+/* ------------------------------------------------------------------ config (saved in Home Assistant) */
+function autoConfig() {
+  const ids = Object.keys(states).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const of = (d) => ids.filter((i) => i.startsWith(d + '.'));
+  const lights = of('light');
+  const switches = of('switch').filter((i) => /kerst|lamp|licht|light|led|stekker|plug/.test(i + nameOf(i).toLowerCase()));
+  const weather = of('weather')[0];
+  const temps = of('sensor').filter((i) => states[i].attributes.device_class === 'temperature').slice(0, 2);
+  const media = of('media_player').filter((i) => !/oppo|kiosk|cph2069/.test(i));
+  const cams = of('camera');
+  const t = (id, extra) => ({id, ...extra});
+  return {screens: {
+    home: {tiles: [...lights.slice(0, 4), ...switches.slice(0, 2)].slice(0, 5).map((i) => t(i))
+      .concat(media[0] ? [t(media[0], {w: 2})] : []).concat(temps.slice(0, 1).map((i) => t(i)))},
+    lichten: {tiles: [...lights, ...switches].map((i) => t(i))},
+    muziek: {tiles: media.slice(0, 4).map((i, n) => t(i, n === 0 ? {w: 4, h: 2} : {w: 2}))},
+    fotos: {tiles: cams.map((i) => t(i, {w: 2, h: 2})).concat([{img: '', w: 1, h: 2}])},
+  }, weather: weather || ''};
+}
+async function loadConfig() {
+  try {
+    const r = await ha.call({type: 'frontend/get_user_data', key: STORE_KEY});
+    if (r && r.value && r.value.screens) { cfg = r.value; return; }
+  } catch (e) { /* first time */ }
+  cfg = autoConfig();
+  saveConfig(true);
+}
+function saveConfig(quiet) {
+  return ha.call({type: 'frontend/set_user_data', key: STORE_KEY, value: cfg})
+    .then(() => { if (!quiet) toast('Opgeslagen'); })
+    .catch((e) => toast('Opslaan lukte niet: ' + (e.message || e.code)));
+}
+const screenCfg = () => (cfg.screens[SCREEN] ||= {tiles: []});
+
+/* ------------------------------------------------------------------ weather */
+async function loadForecast() {
+  const w = cfg.weather;
+  if (!w) return;
+  try {
+    const r = await ha.call({type: 'call_service', domain: 'weather', service: 'get_forecasts',
+      service_data: {type: 'daily'}, target: {entity_id: w}, return_response: true});
+    forecast = (r.response && r.response[w] && r.response[w].forecast) || null;
+    scheduleRender();
+  } catch (e) { forecast = null; }
+}
+
+/* ------------------------------------------------------------------ render */
+let used = new Set();
+let renderQueued = false;
+function scheduleRender() { if (!renderQueued) { renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); }); } }
+
+const GEAR = '<button class="gear" id="gear" aria-label="Bewerken"><span class="ms">edit</span></button>';
+const DAYS = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+function hello() {
+  const h = new Date().getHours();
+  const g = h < 6 ? 'Goedenacht' : h < 12 ? 'Goeiemorgen' : h < 18 ? 'Goeiemiddag' : 'Goeienavond';
+  return person ? `${g}, <b>${esc(person.split(' ')[0])}</b>` : g;
+}
+function heroHTML() {
+  const now = new Date();
+  const date = now.toLocaleDateString('nl-BE', {weekday: 'long', day: 'numeric', month: 'long'});
+  const w = cfg.weather && states[cfg.weather];
+  let weather = '';
+  if (w) {
+    const today = forecast && forecast[0];
+    weather = `<div class="weather"><span class="ms">${WICON[w.state] || 'partly_cloudy_day'}</span><div>
+      <div class="wt">${Math.round(w.attributes.temperature)}°</div>
+      <div class="wd">${WNL[w.state] || esc(w.state)}${today ? ` · H ${Math.round(today.temperature)}° L ${Math.round(today.templow ?? today.temperature)}°` : ''}</div></div></div>`;
+  }
+  return `<section class="hero">
+    <div><div class="hello">${hello()}</div>
+      <div class="clock" id="clock">${now.toLocaleTimeString('nl-BE', {hour: '2-digit', minute: '2-digit'})}</div>
+      <div class="date">${date.charAt(0).toUpperCase() + date.slice(1)}</div></div>
+    ${weather}
+    <div class="hrow"><div class="jpill"><span class="gdot"></span>Zeg "Hey Jarvis"</div>${GEAR}</div>
+  </section>`;
+}
+
+function styleOf(t, bg) {
+  const parts = [];
+  if ((t.w || 1) > 1) parts.push(`grid-column:span ${t.w}`);
+  if ((t.h || 1) > 1) parts.push(`grid-row:span ${t.h}`);
+  if (bg) parts.push(`background-image:url('${esc(bg)}')`);
+  return parts.length ? ` style="${parts.join(';')}"` : '';
+}
+
+function tileHTML(t, i) {
+  const span = styleOf(t);
+  const ed = `<div class="ed"><button data-mv="-1" data-i="${i}"><span class="ms">arrow_back</span></button>
+    <button data-sz="${i}"><span class="ms">aspect_ratio</span></button>
+    <button data-mv="1" data-i="${i}"><span class="ms">arrow_forward</span></button>
+    <button data-rm="${i}"><span class="ms">close</span></button></div>`;
+  if ('img' in t) {
+    if (!t.img) return `<div class="tile pic empty" data-i="${i}"${span}>${ed}<span class="ms">add_photo_alternate</span><span>Fotokaart: tik op het potlood en dan hier</span></div>`;
+    return `<div class="tile pic" data-i="${i}"${styleOf(t, t.img)}>${ed}${t.cap ? `<div class="cap">${esc(t.cap)}</div>` : ''}</div>`;
+  }
+  const id = t.id, st = states[id], d = id.split('.')[0];
+  used.add(id);
+  if (!st) return `<div class="tile unavail" data-i="${i}"${span}>${ed}<div class="ic"><span class="ms">help</span></div><div><div class="nm">${esc(id)}</div><div class="st">Niet gevonden</div></div></div>`;
+  const unavail = st.state === 'unavailable' ? ' unavail' : '';
+  if (d === 'media_player') {
+    const a = st.attributes, playing = st.state === 'playing';
+    const art = a.entity_picture ? `style="background-image:url('${esc(a.entity_picture.startsWith('http') ? a.entity_picture : haBase + a.entity_picture)}')"` : '';
+    const title = a.media_title || (st.state === 'off' ? 'Uit' : st.state === 'idle' || st.state === 'paused' ? 'Gepauzeerd' : 'Niets aan het spelen');
+    const artSize = (t.h || 1) > 1 ? '220px' : '64px';
+    const mspan = span ? span.replace('style="', `style="--art:${artSize};`) : ` style="--art:${artSize}"`;
+    return `<div class="tile media${unavail}" data-i="${i}"${mspan}>${ed}
+      <div class="art" ${art}>${art ? '' : '<span class="ms">music_note</span>'}</div>
+      <div class="info"><div class="nm">${esc(title)}</div><div class="st">${esc(a.media_artist ? a.media_artist + ' · ' : '')}${esc(a.friendly_name || id)}</div></div>
+      <div class="ctl"><button data-media="media_previous_track" data-id="${id}"><span class="ms">skip_previous</span></button>
+      <button class="pp" data-media="media_play_pause" data-id="${id}"><span class="ms">${playing ? 'pause' : 'play_arrow'}</span></button>
+      <button data-media="media_next_track" data-id="${id}"><span class="ms">skip_next</span></button></div></div>`;
+  }
+  if (d === 'camera') {
+    const src = st.attributes.entity_picture ? haBase + st.attributes.entity_picture + '&t=' + Math.floor(Date.now() / 10000) : '';
+    return `<div class="tile pic${unavail}" data-i="${i}"${styleOf(t, src)}>${ed}<div class="cap">${esc(nameOf(id))}</div></div>`;
+  }
+  if (d === 'weather') {
+    const fc = (forecast || []).slice(0, 5).map((f) => {
+      const day = DAYS[new Date(f.datetime).getDay()];
+      return `<div>${day}<span class="ms">${WICON[f.condition] || 'cloud'}</span><b>${Math.round(f.temperature)}°</b></div>`;
+    }).join('');
+    return `<div class="tile wtile${unavail}" data-i="${i}"${span}>${ed}
+      <div style="display:flex;align-items:center;gap:14px"><div class="ic" style="background:var(--blue);color:var(--on-blue)"><span class="ms">${WICON[st.state] || 'cloud'}</span></div>
+      <div><div class="big">${Math.round(st.attributes.temperature)}<small>°</small></div><div class="st">${WNL[st.state] || esc(st.state)}</div></div></div>
+      ${fc ? `<div class="fc">${fc}</div>` : ''}</div>`;
+  }
+  const isToggle = TOGGLE.includes(d), on = st.state === 'on';
+  let stateText = st.state;
+  if (isToggle) {
+    stateText = on ? 'Aan' : st.state === 'off' ? 'Uit' : st.state;
+    if (d === 'light' && on && st.attributes.brightness != null) stateText += ` · ${Math.round(st.attributes.brightness / 2.55)}%`;
+  } else if (d === 'person') {
+    stateText = st.state === 'home' ? 'Thuis' : st.state === 'not_home' ? 'Weg' : st.state;
+  } else if (d === 'scene' || d === 'script') {
+    stateText = 'Tik om te starten';
+  } else if (st.attributes.unit_of_measurement) {
+    const n = Number(st.state);
+    const val = isNaN(n) ? esc(st.state) : (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString('nl-BE');
+    return `<div class="tile${unavail}" data-i="${i}"${span}>${ed}<div class="ic"><span class="ms">${iconFor(id, st)}</span></div>
+      <div><div class="big">${val}<small>${esc(st.attributes.unit_of_measurement)}</small></div><div class="st">${esc(nameOf(id))}</div></div></div>`;
+  } else if (d === 'binary_sensor') {
+    stateText = on ? 'Actief' : 'Rustig';
+  }
+  const bar = d === 'light' && on && st.attributes.brightness != null ? `<div class="bar" style="width:${Math.round(st.attributes.brightness / 2.55)}%"></div>` : '';
+  const cls = isToggle || d === 'binary_sensor' ? (on ? ' on' : ' off') : '';
+  return `<div class="tile${cls}${unavail}" data-i="${i}" data-act="${id}"${span}>${ed}
+    <div class="ic"><span class="ms">${iconFor(id, st)}</span></div>
+    <div><div class="nm">${esc(nameOf(id))}</div><div class="st">${esc(stateText)}</div></div>${bar}</div>`;
+}
+
+function render() {
+  if (!cfg) return;
+  used = new Set();
+  const sc = screenCfg();
+  const tiles = sc.tiles.map(tileHTML).join('') +
+    `<div class="tile add" id="addTile"><span class="ms">add_circle</span>Kaart toevoegen</div>`;
+  const cols = SCREEN === 'home' ? 3 : 4;
+  if (SCREEN === 'home') {
+    app.className = 'home';
+    app.innerHTML = heroHTML() + `<section class="main"><div class="grid" style="--cols:${cols}">${tiles}</div></section>`;
+  } else {
+    app.className = 'full';
+    app.innerHTML = `<section class="main"><div class="top"><h1>${esc(sc.title || SCREENS[SCREEN] || SCREEN)}</h1>
+      <div class="right">${GEAR}<div class="tclock" id="clock">${new Date().toLocaleTimeString('nl-BE', {hour: '2-digit', minute: '2-digit'})}</div></div></div>
+      <div class="grid" style="--cols:${cols}">${tiles}</div></section>`;
+  }
+}
+
+/* ------------------------------------------------------------------ taps */
+let pressTimer = null, longPressed = false;
+app.addEventListener('pointerdown', (e) => {
+  const tile = e.target.closest('[data-act]');
+  longPressed = false;
+  if (!tile || document.body.classList.contains('edit')) return;
+  const id = tile.dataset.act;
+  if (id.startsWith('light.')) pressTimer = setTimeout(() => { longPressed = true; brightnessSheet(id); }, 550);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => app.addEventListener(t, () => clearTimeout(pressTimer)));
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b && b.dataset.media) { e.stopPropagation(); return call('media_player', b.dataset.media, b.dataset.id); }
+  if (b && b.dataset.rm != null) { screenCfg().tiles.splice(+b.dataset.rm, 1); saveConfig(); return render(); }
+  if (b && b.dataset.mv != null) {
+    const t = screenCfg().tiles, i = +b.dataset.i, j = i + +b.dataset.mv;
+    if (j >= 0 && j < t.length) { [t[i], t[j]] = [t[j], t[i]]; saveConfig(true); render(); }
+    return;
+  }
+  if (b && b.dataset.sz != null) {           // cycle size: 1x1 → 2x1 → 2x2 → 3x2 → 1x1
+    const t = screenCfg().tiles[+b.dataset.sz];
+    const sizes = [[1, 1], [2, 1], [2, 2], [3, 2], [1, 2]];
+    const k = sizes.findIndex(([w, h]) => w === (t.w || 1) && h === (t.h || 1));
+    [t.w, t.h] = sizes[(k + 1) % sizes.length]; saveConfig(true); return render();
+  }
+  if (e.target.closest('#addTile')) return addSheet();
+  if (document.body.classList.contains('edit')) {
+    const pic = e.target.closest('.pic.empty');
+    if (pic) return imageSheet(+pic.dataset.i);
+    return;
+  }
+  if (longPressed) return;
+  const tile = e.target.closest('[data-act]');
+  if (!tile) return;
+  const id = tile.dataset.act, d = id.split('.')[0];
+  if (TOGGLE.includes(d)) {
+    const st = states[id];
+    if (st) { st.state = st.state === 'on' ? 'off' : 'on'; render(); }   // instant feedback, HA confirms
+    call(d === 'light' ? 'light' : 'homeassistant', 'toggle', id);
+  } else if (d === 'scene' || d === 'script') {
+    call(d, 'turn_on', id); toast(nameOf(id) + ' gestart');
+  }
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#gear')) return;
+  document.body.classList.toggle('edit');
+  if (!document.body.classList.contains('edit')) toast('Klaar met bewerken');
+});
+
+/* ------------------------------------------------------------------ sheets */
+const scrim = $('#scrim'), sheet = $('#sheet');
+function openSheet(html) { sheet.innerHTML = '<div class="handle"></div>' + html; scrim.classList.add('open'); }
+function closeSheet() { scrim.classList.remove('open'); }
+scrim.addEventListener('click', (e) => { if (e.target === scrim) closeSheet(); });
+
+function brightnessSheet(id) {
+  const st = states[id]; const v = st && st.state === 'on' ? Math.round((st.attributes.brightness || 255) / 2.55) : 0;
+  openSheet(`<h2>${esc(nameOf(id))}</h2><input type="range" min="0" max="100" value="${v}" id="bri">
+    <div class="btns"><button class="btn t" id="cl">Sluiten</button></div>`);
+  const r = $('#bri');
+  r.onchange = () => call('light', +r.value === 0 ? 'turn_off' : 'turn_on', id, +r.value === 0 ? {} : {brightness_pct: +r.value});
+  $('#cl').onclick = closeSheet;
+}
+
+const KINDS = [
+  ['light', 'lightbulb', 'Lampen', (i) => i.startsWith('light.')],
+  ['switch', 'toggle_on', 'Schakelaars', (i) => /^(switch|input_boolean|fan)\./.test(i)],
+  ['sensor', 'thermostat', 'Sensoren', (i) => /^(sensor|binary_sensor)\./.test(i)],
+  ['media', 'music_note', 'Muziek', (i) => i.startsWith('media_player.')],
+  ['camera', 'videocam', "Camera's", (i) => i.startsWith('camera.')],
+  ['weather', 'partly_cloudy_day', 'Weer', (i) => i.startsWith('weather.')],
+  ['scene', 'palette', 'Scènes', (i) => /^(scene|script)\./.test(i)],
+  ['person', 'person', 'Personen', (i) => i.startsWith('person.')],
+  ['image', 'image', 'Afbeelding', null],
+];
+function addSheet(kind = 'light', q = '') {
+  const k = KINDS.find((x) => x[0] === kind);
+  const chips = KINDS.map(([id, ic, label]) => `<button class="chip${id === kind ? ' sel' : ''}" data-k="${id}"><span class="ms">${ic}</span>${label}</button>`).join('');
+  if (kind === 'image') {
+    openSheet(`<h2>Kaart toevoegen</h2><div class="chips">${chips}</div>
+      <input class="search" id="url" placeholder="Link naar een foto (https://…)">
+      <input class="search" id="cap" placeholder="Bijschrift (mag leeg)">
+      <div class="btns"><button class="btn t" id="cl">Annuleren</button><button class="btn" id="ok">Toevoegen</button></div>`);
+    $('#ok').onclick = () => { const u = $('#url').value.trim(); if (!/^https?:\/\//.test(u)) return toast('Plak een link die met http begint');
+      screenCfg().tiles.push({img: u, cap: $('#cap').value.trim(), w: 2, h: 2}); saveConfig(); closeSheet(); render(); };
+  } else {
+    const shown = new Set(screenCfg().tiles.map((t) => t.id));
+    const ids = Object.keys(states).filter(k[3]).filter((i) => !shown.has(i))
+      .filter((i) => !q || (i + ' ' + nameOf(i)).toLowerCase().includes(q.toLowerCase()))
+      .sort((a, b) => nameOf(a).localeCompare(nameOf(b))).slice(0, 80);
+    const rows = ids.map((i) => `<div class="row" data-add="${esc(i)}"><span class="ms">${iconFor(i, states[i])}</span><div>${esc(nameOf(i))}<small>${esc(i)}</small></div></div>`).join('')
+      || '<div class="row" style="color:var(--dim)">Niets gevonden</div>';
+    openSheet(`<h2>Kaart toevoegen</h2><div class="chips">${chips}</div>
+      <input class="search" id="q" placeholder="Zoeken" value="${esc(q)}"><div class="list">${rows}</div>
+      <div class="btns"><button class="btn t" id="cl">Sluiten</button></div>`);
+    const qi = $('#q'); qi.oninput = () => { const v = qi.value; addSheet(kind, v); const n = $('#q'); n.focus(); n.setSelectionRange(v.length, v.length); };
+    sheet.querySelectorAll('[data-add]').forEach((r) => r.onclick = () => {
+      const id = r.dataset.add, d = id.split('.')[0];
+      const t = {id};
+      if (d === 'media_player') { t.w = 2; }
+      if (d === 'camera') { t.w = 2; t.h = 2; }
+      if (d === 'weather') { t.w = 2; if (!cfg.weather) cfg.weather = id; loadForecast(); }
+      screenCfg().tiles.push(t); saveConfig(); closeSheet(); render();
+    });
+  }
+  sheet.querySelectorAll('[data-k]').forEach((c) => c.onclick = () => addSheet(c.dataset.k));
+  const cl = $('#cl'); if (cl) cl.onclick = closeSheet;
+}
+function imageSheet(i) {
+  openSheet(`<h2>Foto kiezen</h2><input class="search" id="url" placeholder="Link naar een foto (https://…)">
+    <input class="search" id="cap" placeholder="Bijschrift (mag leeg)">
+    <div class="btns"><button class="btn t" id="cl">Annuleren</button><button class="btn" id="ok">Opslaan</button></div>`);
+  $('#cl').onclick = closeSheet;
+  $('#ok').onclick = () => { const u = $('#url').value.trim(); if (!/^https?:\/\//.test(u)) return toast('Plak een link die met http begint');
+    Object.assign(screenCfg().tiles[i], {img: u, cap: $('#cap').value.trim()}); saveConfig(); closeSheet(); render(); };
+}
+
+/* ------------------------------------------------------------------ face + clock */
+async function watchFace() {
+  if (!ks || !ks.getFaceRecognition) return;
+  const f = await ks.getFaceRecognition();
+  if (f && f.name) person = f.name;
+  window.addEventListener('kiosksatellite:face-recognition', (e) => {
+    const n = (e.detail && e.detail.name) || '';
+    if (n && n !== person) { person = n; scheduleRender(); }
+  });
+}
+setInterval(() => {
+  const c = $('#clock'); if (c) c.textContent = new Date().toLocaleTimeString('nl-BE', {hour: '2-digit', minute: '2-digit'});
+}, 5000);
+setInterval(() => { if (used.size && [...used].some((i) => i.startsWith('camera.'))) scheduleRender(); }, 10000);
+setInterval(() => { scheduleRender(); }, 60000);            // greeting + date
+setInterval(loadForecast, 30 * 60000);
+
+/* ------------------------------------------------------------------ start */
+(async () => {
+  if (!(await connect())) return;
+  await loadConfig();
+  render();
+  watchFace();
+  loadForecast();
+})();
+</script>
+</body>
+</html>

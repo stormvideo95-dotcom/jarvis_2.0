@@ -20,6 +20,13 @@ Face Recognition (Ground Control) ──▶ who is at the screen
   Kiosk Satellite's Compass navigation. Edit everything in HA (✏️ → Kaart toevoegen).
 - Anything can put a card in the panel: `POST /api/screen/show` with the Jarvis key, for example from Home Assistant.
 
+## Google-style screens (custom page)
+
+Jarvis also serves a Material You screen at `http://<pi-ip>:8790/screen/?s=home` (also `lichten`, `muziek`, `fotos`).
+Add each as a Kiosk Satellite Custom Page with **Share Home Assistant connection** on, then put them in Compass.
+Tap the pencil to edit: add cards (lights, switches, sensors, music, cameras, weather, scenes, people, photos),
+move them, change their size or remove them. The layout is saved in Home Assistant (user data `jarvis_screen_v1`).
+
 ## Install
 
 1. **Pi**: run the normal Jarvis update command (see the main README). Nothing else to set.
