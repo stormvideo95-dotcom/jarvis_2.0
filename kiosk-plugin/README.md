@@ -16,7 +16,7 @@ Face Recognition (Ground Control) ──▶ who is at the screen
   Also when you ask on the round board, the card still shows on the Oppo.
 - **Face**: when Face Recognition sees you, the screen wakes, says *Hoi Storm* and Jarvis greets you
   (once every 30 minutes). Jarvis knows who is in front of the screen.
-- **Praat met Jarvis** button: talk without the wake word. **Dashboard** hides Jarvis for a few minutes.
+- **Praat met Jarvis** button: talk without the wake word. **Dashboard** switches to the HA dashboard; the small **Jarvis** button in the corner switches back.
 - Anything can put a card on the screen: `POST /api/screen/show` with the Jarvis key, for example from Home Assistant.
 
 ## Install

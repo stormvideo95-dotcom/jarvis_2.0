@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "jarvis-screen",
   "name": "Jarvis Screen",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.32",
@@ -59,22 +59,20 @@
       "step": 10,
       "unit": "s",
       "group": "Screen"
-    },
-    {
-      "key": "dashboardMinutes",
-      "type": "number",
-      "title": "Dashboard button hides Jarvis for",
-      "default": 2,
-      "min": 1,
-      "max": 60,
-      "step": 1,
-      "unit": "min",
-      "group": "Screen"
     }
   ],
   "commands": [
-    { "id": "showScreen", "title": "Show the Jarvis screen" },
-    { "id": "hideScreen", "title": "Hide the Jarvis screen" },
-    { "id": "talk", "title": "Talk to Jarvis" }
+    {
+      "id": "showScreen",
+      "title": "Show the Jarvis screen"
+    },
+    {
+      "id": "hideScreen",
+      "title": "Hide the Jarvis screen"
+    },
+    {
+      "id": "talk",
+      "title": "Talk to Jarvis"
+    }
   ]
 }

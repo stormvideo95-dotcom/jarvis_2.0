@@ -7,9 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import me.jxl.kiosk.plugins.KioskPlugin;
 import me.jxl.kiosk.plugins.OverlaySpec;
 import me.jxl.kiosk.plugins.PluginHost;
@@ -25,18 +22,16 @@ import org.json.JSONObject;
  */
 public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, MicStreamer.Listener {
     private static final String OVERLAY = "home";
+    private static final String BUTTON = "jarvis_button";
 
     private PluginHost host;
     private final ScreenUi ui = new ScreenUi(this);
     private final Speaker speaker = new Speaker();
     private ExecutorService calls;
-    private ScheduledExecutorService timer;
-    private ScheduledFuture<?> comeBack;
 
     // settings
     private String piUrl = "", jarvisKey = "";
     private boolean listen = true, greet = true;
-    private int dashboardMinutes = 2;
 
     // links to the Pi
     private volatile PiLink link;
@@ -52,7 +47,6 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
         this.host = host;
         running = true;
         calls = Executors.newSingleThreadExecutor();
-        timer = Executors.newSingleThreadScheduledExecutor();
         readSettings(settings);
         showScreen();
         subscribe("face.recognition");
@@ -119,8 +113,6 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
     public synchronized void stop() {
         running = false;
         disconnect();
-        if (comeBack != null) comeBack.cancel(false);
-        if (timer != null) timer.shutdownNow();
         if (calls != null) calls.shutdownNow();
         speaker.shutdown();
         ui.stop();
@@ -132,14 +124,20 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
         listen = !Boolean.FALSE.equals(s.get("listen"));
         greet = !Boolean.FALSE.equals(s.get("greet"));
         ui.setCardSeconds(num(s.get("cardSeconds"), 60));
-        dashboardMinutes = num(s.get("dashboardMinutes"), 2);
     }
 
     // ---- the screen -----------------------------------------------------------------------
-    private void showScreen() {
-        if (comeBack != null) comeBack.cancel(false);
+    private final JarvisButton button = new JarvisButton(new Runnable() {
+        @Override public void run() { showScreen(); }
+    });
+
+    private synchronized void showScreen() {
         if (screenShown) return;
         screenShown = true;
+        try {
+            host.hideOverlay(BUTTON);
+        } catch (RuntimeException ignored) {
+        }
         try {
             OverlaySpec spec = OverlaySpec.fullScreen().closeOnBack(false);
             try {
@@ -154,11 +152,19 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
         }
     }
 
-    private void hideScreen() {
+    /** Back to the dashboard, with a small Jarvis button in the corner to switch back. */
+    private synchronized void hideScreen() {
         screenShown = false;
         try {
             host.hideOverlay(OVERLAY);
-        } catch (RuntimeException ignored) {
+            OverlaySpec spec = OverlaySpec.at(OverlaySpec.BOTTOM_RIGHT).inset(16).closeOnBack(false);
+            try {
+                spec.enter(OverlaySpec.SCALE).exit(OverlaySpec.FADE);
+            } catch (LinkageError ignored) {
+            }
+            host.showOverlay(BUTTON, spec, button);
+        } catch (RuntimeException e) {
+            log("Could not show the Jarvis button: " + e.getMessage());
         }
     }
 
@@ -187,12 +193,6 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
     @Override
     public void onDashboard() {
         hideScreen();
-        if (timer == null || timer.isShutdown()) return;
-        comeBack = timer.schedule(new Runnable() {
-            @Override public void run() {
-                if (running) showScreen();
-            }
-        }, dashboardMinutes, TimeUnit.MINUTES);
     }
 
     // ---- link to the Pi ---------------------------------------------------------------------
