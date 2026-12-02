@@ -17,15 +17,16 @@ import org.json.JSONObject;
  * Jarvis Screen: a Kiosk Satellite plugin that makes the kiosk a screen for Jarvis 2.0 on the Pi.
  *
  * - The mic streams to the Pi (like the round board); the Pi hears the wake word and the question.
- * - The Pi answers here: this screen plays Jarvis' voice and shows cards and the conversation.
+ * - The Pi answers here: a small bubble in the corner plays Jarvis' voice and opens a panel with cards.
+ * - A settings button builds a dark landscape "Oppo" dashboard in Home Assistant to swipe through.
  * - Face Recognition (Ground Control) tells Jarvis who is at the screen, so it can say hi.
  */
-public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, MicStreamer.Listener {
-    private static final String OVERLAY = "home";
-    private static final String BUTTON = "jarvis_button";
+public final class JarvisScreenPlugin implements KioskPlugin, BubbleUi.Actions, MicStreamer.Listener {
+    private static final String OVERLAY = "jarvis";
 
     private PluginHost host;
-    private final ScreenUi ui = new ScreenUi(this);
+    private final BubbleUi ui = new BubbleUi(this);
+    private DashboardMaker dashboard;
     private final Speaker speaker = new Speaker();
     private ExecutorService calls;
 
@@ -39,7 +40,6 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
     private volatile boolean running;
     private MicStreamer mic;
     private volatile String micProblem = "";
-    private volatile boolean screenShown;
 
     // ---- lifecycle ------------------------------------------------------------------------
     @Override
@@ -48,7 +48,8 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
         running = true;
         calls = Executors.newSingleThreadExecutor();
         readSettings(settings);
-        showScreen();
+        dashboard = new DashboardMaker(host);
+        showBubble();
         subscribe("face.recognition");
         subscribe("face.arrival");
         try {
@@ -76,13 +77,25 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
 
     @Override
     public void execute(String command, Map<String, Object> arguments) {
-        if ("showScreen".equals(command)) showScreen();
-        else if ("hideScreen".equals(command)) hideScreen();
+        if ("showScreen".equals(command)) ui.open();
+        else if ("hideScreen".equals(command)) ui.close();
         else if ("talk".equals(command)) onTalk();
     }
 
     @Override
     public void onEvent(String event, Map<String, Object> payload) {
+        if ("settings.button".equals(event) && "makeDashboard".equals(payload.get("id"))) {
+            if (dashboard != null && !dashboard.busy()) dashboard.start(str(payload.get("run")));
+            return;
+        }
+        if ("settings.cancel".equals(event)) {
+            if (dashboard != null) dashboard.cancel();
+            return;
+        }
+        if (event.startsWith("ks.ha.subscription.")) {
+            if (dashboard != null) dashboard.onTemplate(payload);
+            return;
+        }
         if ("ks.face.recognition".equals(event)) {
             ui.setPerson(str(payload.get("name")));
         } else if ("ks.face.arrival".equals(event)) {
@@ -91,7 +104,7 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
             final String person = str(payload.get("person"));
             if ("arrived".equals(what)) {
                 ui.setPerson(name);
-                showScreen();
+                ui.open();
                 control("stopScreensaver");
             }
             call(new Runnable() {
@@ -112,6 +125,7 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
     @Override
     public synchronized void stop() {
         running = false;
+        if (dashboard != null) dashboard.cancel();
         disconnect();
         if (calls != null) calls.shutdownNow();
         speaker.shutdown();
@@ -126,73 +140,44 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
         ui.setCardSeconds(num(s.get("cardSeconds"), 60));
     }
 
-    // ---- the screen -----------------------------------------------------------------------
-    private final JarvisButton button = new JarvisButton(new Runnable() {
-        @Override public void run() { showScreen(); }
-    });
-
-    private synchronized void showScreen() {
-        if (screenShown) return;
-        screenShown = true;
+    // ---- the bubble ------------------------------------------------------------------------
+    private void showBubble() {
         try {
-            host.hideOverlay(BUTTON);
-        } catch (RuntimeException ignored) {
-        }
-        try {
-            OverlaySpec spec = OverlaySpec.fullScreen().closeOnBack(false);
+            OverlaySpec spec = OverlaySpec.at(OverlaySpec.BOTTOM_RIGHT).inset(16).closeOnBack(false);
             try {
-                spec.enter(OverlaySpec.FADE).exit(OverlaySpec.FADE);
+                spec.layer(OverlaySpec.LAYER_VIEWS);          // over every Compass screen
+                spec.enter(OverlaySpec.SCALE).exit(OverlaySpec.FADE);
             } catch (LinkageError ignored) {
-                // older Kiosk Satellite without transitions
+                // older Kiosk Satellite: dashboard layer, no animation
             }
             host.showOverlay(OVERLAY, spec, ui);
         } catch (RuntimeException e) {
-            screenShown = false;
-            log("Could not show the Jarvis screen: " + e.getMessage());
-        }
-    }
-
-    /** Back to the dashboard, with a small Jarvis button in the corner to switch back. */
-    private synchronized void hideScreen() {
-        screenShown = false;
-        try {
-            host.hideOverlay(OVERLAY);
-            OverlaySpec spec = OverlaySpec.at(OverlaySpec.BOTTOM_RIGHT).inset(16).closeOnBack(false);
-            try {
-                spec.enter(OverlaySpec.SCALE).exit(OverlaySpec.FADE);
-            } catch (LinkageError ignored) {
-            }
-            host.showOverlay(BUTTON, spec, button);
-        } catch (RuntimeException e) {
-            log("Could not show the Jarvis button: " + e.getMessage());
+            log("Could not show the Jarvis bubble: " + e.getMessage());
         }
     }
 
     @Override
     public void onTalk() {
-        ui.setMode(ScreenUi.LISTENING, null);
+        ui.setMode(BubbleUi.LISTENING, null);
         speaker.beep();
         call(new Runnable() {
             @Override public void run() {
                 PiLink l = link;
                 if (l == null || !l.configured()) {
-                    ui.setMode(ScreenUi.IDLE, null);
+                    ui.setMode(BubbleUi.IDLE, null);
                     ui.setProblem("Vul het Jarvis adres en de key in bij de plugin");
+                    ui.flashProblem();
                     return;
                 }
                 try {
                     l.post("/api/screen/listen", new JSONObject());
                 } catch (Exception e) {
-                    ui.setMode(ScreenUi.IDLE, null);
+                    ui.setMode(BubbleUi.IDLE, null);
                     ui.setProblem("Jarvis niet bereikbaar");
+                    ui.flashProblem();
                 }
             }
         });
-    }
-
-    @Override
-    public void onDashboard() {
-        hideScreen();
     }
 
     // ---- link to the Pi ---------------------------------------------------------------------
@@ -266,22 +251,22 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
     private void handle(JSONObject e) {
         String type = e.optString("type");
         if ("wake".equals(type)) {
-            ui.setMode(ScreenUi.LISTENING, null);
+            ui.setMode(BubbleUi.LISTENING, null);
             speaker.beep();
             wake();
         } else if ("thinking".equals(type)) {
-            ui.setMode(ScreenUi.THINKING, null);
+            ui.setMode(BubbleUi.THINKING, null);
         } else if ("idle".equals(type)) {
-            ui.setMode(ScreenUi.IDLE, null);
+            ui.setMode(BubbleUi.IDLE, null);
         } else if ("say".equals(type)) {
             wake();
-            ui.setMode(ScreenUi.SPEAKING, e.optString("text"));
+            ui.setMode(BubbleUi.SPEAKING, e.optString("text"));
             speaker.play(e.optString("url"), new Speaker.Done() {
-                @Override public void run() { ui.setMode(ScreenUi.IDLE, ""); }
+                @Override public void run() { ui.setMode(BubbleUi.IDLE, ""); }
             });
         } else if ("stop".equals(type)) {
             speaker.stop();
-            ui.setMode(ScreenUi.IDLE, "");
+            ui.setMode(BubbleUi.IDLE, "");
         } else if ("reply".equals(type)) {
             ui.showReply(e.optString("heard"), e.optString("said"));
         } else if ("card".equals(type)) {
@@ -291,13 +276,12 @@ public final class JarvisScreenPlugin implements KioskPlugin, ScreenUi.Actions, 
             wake();
             ui.showCard(e.optString("title"), e.optString("big"), e.optString("text"), items);
         } else if ("clear".equals(type)) {
-            ui.clearCard();
+            ui.close();
         }
     }
 
     /** Jarvis does something: make sure the screen is on and visible. */
     private void wake() {
-        showScreen();
         control("stopScreensaver");
     }
 

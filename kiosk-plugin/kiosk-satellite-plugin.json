@@ -2,19 +2,20 @@
   "schemaVersion": 1,
   "id": "jarvis-screen",
   "name": "Jarvis Screen",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.32",
   "entryClass": "be.ictstorm.jarvisscreen.JarvisScreenPlugin",
-  "description": "Turns the kiosk into a screen for Jarvis 2.0 on your own Pi: say the wake word and Jarvis answers here, shows cards with lists, numbers and steps, and greets you when Face Recognition sees you.",
+  "description": "Jarvis 2.0 on your kiosk: a small bubble in the corner, over every screen. Say the wake word and Jarvis answers here and shows cards with lists, numbers and steps. Greets you when Face Recognition sees you. One button builds a dark 'Oppo' dashboard in Home Assistant with 5 screens to swipe through.",
   "author": "Storm Gees",
   "license": "MIT",
   "capabilities": [
     "overlay",
     "host.read",
     "host.control",
-    "face.recognition"
+    "face.recognition",
+    "ha"
   ],
   "settings": [
     {
@@ -52,27 +53,41 @@
     {
       "key": "cardSeconds",
       "type": "number",
-      "title": "Keep cards on screen",
+      "title": "Keep the Jarvis panel open",
       "default": 60,
       "min": 10,
       "max": 600,
       "step": 10,
       "unit": "s",
-      "group": "Screen"
+      "group": "Jarvis"
     }
   ],
   "commands": [
     {
       "id": "showScreen",
-      "title": "Show the Jarvis screen"
+      "title": "Open the Jarvis panel"
     },
     {
       "id": "hideScreen",
-      "title": "Hide the Jarvis screen"
+      "title": "Close the Jarvis panel"
     },
     {
       "id": "talk",
       "title": "Talk to Jarvis"
+    }
+  ],
+  "buttons": [
+    {
+      "id": "makeDashboard",
+      "title": "Oppo dashboard",
+      "label": "Maak dashboard",
+      "group": "Dashboard",
+      "description": "Makes a dashboard \"Oppo\" in Home Assistant with 5 screens (Home, Lichten, Muziek, Camera's, Foto's) from your own devices. Put them in Settings > Navigation > Compass. You can edit everything in HA afterwards.",
+      "confirm": {
+        "title": "Oppo dashboard maken?",
+        "message": "This makes the dashboard \"Oppo\" in Home Assistant. If it already exists, its screens are replaced.",
+        "confirmLabel": "Maken"
+      }
     }
   ]
 }

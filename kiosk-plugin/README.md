@@ -9,15 +9,16 @@ Oppo screen ◀──── Jarvis: voice, cards, "Hoi Storm"
 Face Recognition (Ground Control) ──▶ who is at the screen
 ```
 
-- **Say "Hey Jarvis"** (or the wake word chosen on the Jarvis page). The Pi hears it, the Oppo beeps,
-  Jarvis answers on the Oppo's speaker, not on the Nest.
-- **Jarvis shows things**: lists, numbers, steps, recipes, translations appear as a card.
-  Ask *"laat zien..."* / *"toon op het scherm..."*, or Jarvis decides by itself when reading beats listening.
-  Also when you ask on the round board, the card still shows on the Oppo.
-- **Face**: when Face Recognition sees you, the screen wakes, says *Hoi Storm* and Jarvis greets you
-  (once every 30 minutes). Jarvis knows who is in front of the screen.
-- **Praat met Jarvis** button: talk without the wake word. **Dashboard** switches to the HA dashboard; the small **Jarvis** button in the corner switches back.
-- Anything can put a card on the screen: `POST /api/screen/show` with the Jarvis key, for example from Home Assistant.
+- **Bubble**: Jarvis is a small round bubble in the corner, over every screen (Compass included).
+  Ring colour: green = connected, orange = mic problem, red = no Pi. **Tap** = talk, **hold** = open/close the panel.
+- **Say "Hey Jarvis"**: the Pi hears it, the bubble pulses, a dark panel opens with what you said and the answer.
+  Jarvis talks on the Oppo, not on the Nest.
+- **Jarvis shows things**: lists, numbers, steps, recipes, translations appear as a card in the panel.
+- **Face**: when Face Recognition sees you, the screen wakes and Jarvis greets you (once every 30 minutes).
+- **Oppo dashboard**: plugin page → **Maak dashboard** builds a dark landscape dashboard "Oppo" in Home Assistant
+  from your own devices, with 5 screens: Home, Lichten, Muziek, Camera's, Foto's. Swipe between them with
+  Kiosk Satellite's Compass navigation. Edit everything in HA (✏️ → Kaart toevoegen).
+- Anything can put a card in the panel: `POST /api/screen/show` with the Jarvis key, for example from Home Assistant.
 
 ## Install
 
@@ -37,6 +38,8 @@ Face Recognition (Ground Control) ──▶ who is at the screen
    Kiosk Satellite → Settings → Plugin Manager → turn on **Enable Plugins** → Developer Tools →
    **Install from ZIP** → trust → turn **Jarvis Screen** on.
 5. On the plugin page fill in **Jarvis address** (`http://192.168.0.249:8790`) and **Jarvis key** (`JARVIS_KEY`).
+6. Tap **Maak dashboard**. Then Settings → Navigation → **Compass**: centre = Oppo › Home, left = Lichten and
+   Camera's, right = Muziek and Foto's. Settings → Home Assistant → Theme → **Dark**.
 
 The status line at the top of the screen says what's wrong if something is missing (green dot = all good).
 
